@@ -6,7 +6,13 @@ import {
 }
 
 // Values
+pub fn all_presets() -> Array[PolicyPreset]
+
+pub fn api_billing_policy() -> PolicyConfig
+
 pub fn asset_policy_to_json(AssetPolicy) -> String
+
+pub fn cloud_ops_policy() -> PolicyConfig
 
 pub fn decision_to_json(Decision) -> String
 
@@ -24,6 +30,10 @@ pub fn policy_config_digest(PolicyConfig) -> String
 
 pub fn policy_config_to_json(PolicyConfig) -> String
 
+pub fn policy_for_preset(PolicyPreset) -> PolicyConfig
+
+pub fn preset_from_name(String) -> PolicyPreset?
+
 pub fn request_fingerprint(ActionRequest) -> String
 
 pub fn safe_add_nonneg(Int64, Int64) -> Int64?
@@ -33,6 +43,8 @@ pub fn sha256_bytes_hex(Array[Byte]) -> String
 pub fn sha256_hex(String) -> String
 
 pub fn tool_rule_to_json(ToolRule) -> String
+
+pub fn treasury_policy() -> PolicyConfig
 
 pub fn verify_result_to_json(AuditVerifyResult) -> String
 
@@ -177,6 +189,14 @@ pub(all) struct PolicyConfig {
   proposal_ttl_seconds : Int64
   max_safe_amount : Int64
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) enum PolicyPreset {
+  CloudOps
+  ApiBilling
+  Treasury
+}
+pub fn PolicyPreset::name(Self) -> String
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Proposal {
