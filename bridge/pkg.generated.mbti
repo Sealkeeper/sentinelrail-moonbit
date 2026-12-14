@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Sealkeeper/sentinelrail/bridge"
+
+// Values
+pub fn approve_proposal(String, String, String) -> String
+
+pub fn evaluate_action(String, String, String, String, String, String, String, String) -> String
+
+pub fn execute_proposal(String, String) -> String
+
+pub fn expire_stale(String) -> String
+
+pub fn get_snapshot(String) -> String
+
+pub fn reject_proposal(String, String, String, String) -> String
+
+pub fn reset_demo() -> String
+
+pub fn sha256_digest(String) -> String
+
+pub fn tamper_audit(Int32, String, String) -> String
+
+pub fn verify_audit() -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

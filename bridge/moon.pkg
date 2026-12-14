@@ -1,0 +1,9 @@
+import {
+  "Sealkeeper/sentinelrail" @sr,
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: { "js": { "format": "esm" } },
+)

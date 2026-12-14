@@ -1,0 +1,5 @@
+import {
+  "Sealkeeper/sentinelrail" @sr,
+}
+
+pkgtype(kind: "executable")

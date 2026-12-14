@@ -1,0 +1,243 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Sealkeeper/sentinelrail"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn decision_to_json(Decision) -> String
+
+pub fn default_demo_policy() -> PolicyConfig
+
+pub let engine_version : String
+
+pub let genesis_hash : String
+
+pub let int64_max : Int64
+
+pub fn json_escape(String) -> String
+
+pub fn request_fingerprint(ActionRequest) -> String
+
+pub fn safe_add_nonneg(Int64, Int64) -> Int64?
+
+pub fn sha256_bytes_hex(Array[Byte]) -> String
+
+pub fn sha256_hex(String) -> String
+
+pub fn verify_result_to_json(AuditVerifyResult) -> String
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub suberror StateError {
+  ProposalNotFound(String)
+  InvalidTransition(String, String)
+  DuplicateApprover(String)
+  ProposalExpired(String)
+  BudgetRevalidationFailed(String)
+  EmptyApprover
+}
+pub fn StateError::message(Self) -> String
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ActionRequest {
+  idempotency_key : String
+  agent_id : String
+  tool_name : String
+  asset : String
+  amount : Int64
+  recipient : String
+  timestamp : Int64
+  memo : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AssetPolicy {
+  asset : String
+  decimals : Int32
+  max_single_amount : Int64
+  daily_limit : Int64
+  window_seconds : Int64
+  approval_threshold : Int64
+  max_tx_per_window : Int32
+  velocity_window_seconds : Int64
+  structuring_window_seconds : Int64
+  structuring_min_count : Int32
+  structuring_ratio_bps : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub struct AuditChain {
+  entries : Array[AuditEntry]
+}
+pub fn AuditChain::append(Self, Int64, AuditEventKind, String, String, String) -> AuditEntry
+pub fn AuditChain::entries(Self) -> Array[AuditEntry]
+pub fn AuditChain::head_hash(Self) -> String
+pub fn AuditChain::length(Self) -> Int32
+pub fn AuditChain::new() -> Self
+pub fn AuditChain::tamper_summary_for_test(Self, Int32, String) -> Bool
+pub fn AuditChain::verify(Self) -> AuditVerifyResult
+
+#derive(Eq, @debug.Debug)
+pub(all) struct AuditEntry {
+  seq : Int32
+  timestamp : Int64
+  kind : AuditEventKind
+  actor : String
+  idempotency_key : String
+  mut summary : String
+  prev_hash : String
+  entry_hash : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AuditEventKind {
+  DraftCreated
+  EvaluatedAllow
+  EvaluatedApprovalRequired
+  EvaluatedDeny
+  Approved
+  Rejected
+  Executed
+  Expired
+}
+pub fn AuditEventKind::label(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AuditVerifyResult {
+  Valid(Int32)
+  BrokenAt(Int32, String)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct BudgetLedger {
+  records : Array[LedgerRecord]
+}
+pub fn BudgetLedger::count_in_window(Self, String, String, Int64, Int64) -> Int32
+pub fn BudgetLedger::detect_structuring(Self, AssetPolicy, ActionRequest) -> (Int32, Int64, Int64)?
+pub fn BudgetLedger::new() -> Self
+pub fn BudgetLedger::record_spend(Self, ActionRequest) -> Unit
+pub fn BudgetLedger::records(Self) -> Array[LedgerRecord]
+pub fn BudgetLedger::remaining_budget(Self, AssetPolicy, Int64) -> Int64
+pub fn BudgetLedger::spent_in_window(Self, String, Int64, Int64) -> Int64?
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Decision {
+  Allow(String)
+  RequireApproval(String, Int32)
+  Deny(GuardViolation)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GuardViolation {
+  InvalidAmount(String)
+  UnknownAsset(String)
+  UnlistedTool(String)
+  ForbiddenTool(String)
+  PromptInjectionSuspected(String)
+  RecipientBlocked(String)
+  RecipientNotWhitelisted(String)
+  SingleTxLimitExceeded(Int64, Int64)
+  DailyLimitExceeded(Int64, Int64)
+  VelocityLimitExceeded(Int32, Int32)
+  StructuringDetected(Int32, Int64, Int64)
+  ReplayDetected(String)
+}
+pub fn GuardViolation::code(Self) -> String
+pub fn GuardViolation::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct LedgerRecord {
+  idempotency_key : String
+  agent_id : String
+  tool_name : String
+  asset : String
+  amount : Int64
+  recipient : String
+  timestamp : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct PolicyConfig {
+  assets : Map[String, AssetPolicy]
+  tools : Map[String, ToolRule]
+  default_allow_unlisted_tools : Bool
+  global_allowed_recipients : Array[String]
+  global_blocked_recipients : Array[String]
+  proposal_ttl_seconds : Int64
+  max_safe_amount : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Proposal {
+  proposal_id : String
+  idempotency_key : String
+  request_fingerprint : String
+  request : ActionRequest
+  mut status : ProposalStatus
+  required_approvals : Int32
+  approvers : Array[String]
+  mut rejector : String?
+  mut rejection_reason : String?
+  created_at : Int64
+  expires_at : Int64
+  mut executed_at : Int64?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ProposalStatus {
+  Draft
+  PendingApproval
+  Approved
+  Rejected
+  Executed
+  Expired
+}
+pub fn ProposalStatus::label(Self) -> String
+
+pub struct SentinelRail {
+  policy : PolicyConfig
+  ledger : BudgetLedger
+  proposals : Map[String, Proposal]
+  proposal_order : Array[String]
+  idempotency_index : Map[String, String]
+  audit : AuditChain
+  mut next_proposal_seq : Int32
+}
+pub fn SentinelRail::approve(Self, String, String, Int64) -> ProposalStatus raise StateError
+pub fn SentinelRail::audit_chain(Self) -> AuditChain
+pub fn SentinelRail::create_draft(Self, ActionRequest) -> Result[String, GuardViolation]
+pub fn SentinelRail::evaluate(Self, ActionRequest) -> Decision
+pub fn SentinelRail::execute(Self, String, Int64) -> String raise StateError
+pub fn SentinelRail::expire_stale(Self, Int64) -> Int32
+pub fn SentinelRail::get_proposal(Self, String) -> Proposal?
+pub fn SentinelRail::ledger(Self) -> BudgetLedger
+pub fn SentinelRail::new(PolicyConfig) -> Self
+pub fn SentinelRail::policy(Self) -> PolicyConfig
+pub fn SentinelRail::reject(Self, String, String, String, Int64) -> ProposalStatus raise StateError
+pub fn SentinelRail::snapshot_json(Self, Int64) -> String
+pub fn SentinelRail::submit_draft(Self, String, Int64) -> Decision raise StateError
+pub fn SentinelRail::verify_audit_chain(Self) -> AuditVerifyResult
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ToolRule {
+  tool_name : String
+  tier : ToolTier
+  required_approvals : Int32
+  allowed_recipients : Array[String]
+  blocked_recipients : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ToolTier {
+  LowRisk
+  HighRisk
+  Forbidden
+}
+pub fn ToolTier::label(Self) -> String
+
+// Type aliases
+
+// Traits

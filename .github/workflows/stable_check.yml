@@ -1,0 +1,55 @@
+name: check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  check:
+    name: check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MoonBit toolchain
+        uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+
+      - name: moon version
+        run: moon version --all
+
+      - name: moon check (--deny-warn)
+        run: moon check --deny-warn
+
+      - name: format check
+        run: |
+          moon fmt
+          git diff --exit-code
+
+      - name: moon test (wasm, wasm-gc, js)
+        run: |
+          moon test --target wasm
+          moon test --target wasm-gc
+          moon test --target js
+          moon test --target js --release
+
+      - name: moon test (native on Linux/macOS)
+        if: runner.os != 'Windows'
+        run: |
+          moon test --target native
+          moon test --target native --release
+
+      - name: run CLI showcase
+        run: moon run cmd/main
+
+      - name: build and smoke-test JS ESM bridge
+        if: runner.os == 'Linux'
+        run: |
+          moon build --target js --release
+          node --input-type=module -e "import * as sr from './_build/js/release/build/bridge/bridge.js'; const s=JSON.parse(sr.reset_demo()); if(!s.audit_verify.valid) process.exit(1); if(sr.sha256_digest('abc')!=='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad') process.exit(1); console.log('ESM bridge OK');"
