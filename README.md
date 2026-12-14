@@ -1,15 +1,28 @@
 # SentinelRail MoonBit (`Sealkeeper/sentinelrail`)
 
-[![CI Check](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml/badge.svg)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml)
+[![3-OS CI (Ubuntu/macOS/Windows)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml/badge.svg)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml)
+[![Tests](https://img.shields.io/badge/Tests-21%20Suites%20%7C%2097%20Assertions-10b981)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml)
+[![Targets](https://img.shields.io/badge/MoonBit-WASM%20%7C%20WASM--GC%20%7C%20JS%20%7C%20Native-6366f1)](https://www.moonbitlang.com/)
 [![Live Workbench](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0ea5e9)](https://sealkeeper.github.io/sentinelrail-moonbit/)
+[![HD Demo Video](https://img.shields.io/badge/Demo%20Video-720p%20%E4%B8%AD%E6%96%87%E9%85%8D%E9%9F%B3-f59e0b)](https://sealkeeper.github.io/sentinelrail-moonbit/demo.html)
 [![License](https://img.shields.io/badge/License-Apache--2.0-10b981)](./LICENSE)
-[![MoonBit](https://img.shields.io/badge/MoonBit-v1.0--rc2%20%7C%20WASM%20%2F%20JS%20%2F%20Native-6366f1)](https://www.moonbitlang.com/)
 
-> **面向 AI Agent 的确定性预算账本、工具策略护栏、多签审批状态机与纯 MoonBit SHA-256 审计哈希链。**  
-> **Deterministic integer-unit budget ledger, tool RBAC guardrail, two-phase / multi-sig approval state machine, and pure MoonBit SHA-256 audit hash chain for AI Agents.**
+> **面向 AI Agent 的确定性整数预算账本、工具策略护栏、2-of-2 多签审批状态机与纯 MoonBit FIPS 180-4 SHA-256 审计哈希链（零外部依赖 · 97 断言跨 WASM / WASM-GC / JS / Native 四后端编译 · 3-OS CI 全绿）。**
 
-🌐 **在线交互演练台（直接加载真实编译出的 MoonBit JS 产物） / Interactive Live Workbench**:  
-👉 **https://sealkeeper.github.io/sentinelrail-moonbit/**
+- 🌐 **在线交互演练台（加载真实编译 MoonBit JS 产物）**：https://sealkeeper.github.io/sentinelrail-moonbit/
+- 🎬 **720p HD 中文配音演示视频**：[在线播放页 (`demo.html`)](https://sealkeeper.github.io/sentinelrail-moonbit/demo.html) · [MP4 直链 (`moonbit_demo.mp4`)](https://sealkeeper.github.io/sentinelrail-moonbit/moonbit_demo.mp4)
+
+```mermaid
+flowchart LR
+  A["AI Agent Request (Int64 Minor Units)"] --> B["Replay + Anti-Injection + Tool RBAC"]
+  B --> C["Int64 Budget Ledger + Anti-Structuring"]
+  C -->|Deny| D["GuardViolation"]
+  C -->|Allow| E["Commit Ledger"]
+  C -->|HighRisk| F["2-of-2 Multi-Sig + TOCTOU Check"]
+  D --> G["Pure MoonBit FIPS 180-4 SHA-256 Audit Chain"]
+  E --> G
+  F --> G
+```
 
 ---
 
@@ -17,13 +30,13 @@
 
 当 AI Agent 拥有调用支付接口、云资源采购、API 额度充值或生产工具的权限时，**不能把安全边界寄托在 LLM 自身的概率性提示词上**。需要一个**确定性、强类型、零浮点误差、可嵌入 WASM / JS / Native 任意运行时的策略内核**：
 
-- **零依赖原生实现**：包括 **FIPS 180-4 SHA-256** 密码学哈希与 JSON 序列化在内，100% 纯 MoonBit 编写，无外部依赖。
-- **确定性整数最小单位账本**：所有金额使用 `Int64` 最小单位（如 USD cents、CNY fen、TOKENS 整数）并做显式溢出校验 `safe_add_nonneg`，彻底杜绝 IEEE-754 浮点漂移。
-- **跨目标一致行为**：同一份源码通过 `moon test` 覆盖 `wasm`、`wasm-gc`、`js`（及 CI `native`），浏览器演练台直接运行 `moon build --target js --release` 产出的原生 ESM 模块。
+- **零依赖原生实现**：包括 **FIPS 180-4 SHA-256** 密码学哈希（NIST 官方测试向量 100% 通过）与 JSON 序列化在内，100% 纯 MoonBit 编写，无外部依赖。
+- **确定性整数最小单位账本**：所有金额使用 `Int64` 最小单位（USD cents / CNY fen / TOKENS）并做显式溢出校验 `safe_add_nonneg`，彻底杜绝 IEEE-754 浮点漂移。
+- **跨目标一致行为与 3-OS CI 门禁**：同一份源码通过 `21 个测试块 / 97 个断言` 覆盖 `wasm`、`wasm-gc`、`js`、`native` 四后端，Ubuntu / macOS / Windows 三平台 CI 全部零警告绿灯。
 
 ---
 
-## 系统架构 / Architecture
+## 详细状态机与防线流程 / Detailed Architecture
 
 ```mermaid
 flowchart TD

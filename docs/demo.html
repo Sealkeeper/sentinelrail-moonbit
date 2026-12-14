@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelRail MoonBit — 720p HD 中文配音演示视频</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1020'/%3E%3Cpath d='M32 10L52 18V32C52 44 43 52 32 56C21 52 12 44 12 32V18L32 10Z' fill='none' stroke='%2338bdf8' stroke-width='4'/%3E%3Cpath d='M23 32L29 38L42 25' fill='none' stroke='%2310b981' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a2e;
+      --surface-2: #18233d;
+      --border: #263456;
+      --text: #e6edf8;
+      --muted: #93a4c7;
+      --accent: #38bdf8;
+      --ok: #10b981;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden;
+      background: radial-gradient(circle at top right, #162246 0%, var(--bg) 52%);
+      color: var(--text); font-family: var(--sans); line-height: 1.55; min-height: 100vh;
+    }
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+    header.hero {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 16px 20px; background: rgba(18, 26, 46, 0.94); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 18px;
+    }
+    .brand h1 { margin: 0 0 4px; font-size: clamp(1.15rem, 2.4vw, 1.55rem); }
+    .brand p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      text-decoration: none; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    .btn.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; color: #fff; }
+    .btn:hover { border-color: var(--accent); }
+    .player-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; margin-bottom: 18px;
+    }
+    video {
+      width: 100%; max-width: 100%; aspect-ratio: 16 / 9; display: block;
+      border-radius: 10px; background: #050814; border: 1px solid var(--border);
+    }
+    .chapters {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 8px; margin-top: 14px;
+    }
+    .chapter-btn {
+      text-align: left; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0d1426; color: var(--text); cursor: pointer; font-family: inherit;
+    }
+    .chapter-btn:hover { border-color: var(--accent); background: #162241; }
+    .chapter-btn .t { font-family: var(--mono); font-size: 0.76rem; color: var(--accent); display: block; }
+    .chapter-btn .l { font-size: 0.82rem; font-weight: 600; }
+    .highlights {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+    }
+    .hi-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; min-width: 0;
+    }
+    .hi-card h3 { margin: 0 0 6px; font-size: 0.94rem; color: var(--accent); }
+    .hi-card p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+    footer { margin-top: 22px; text-align: center; font-size: 0.8rem; color: var(--muted); }
+    footer a { color: var(--accent); text-decoration: none; }
+    @media (max-width: 760px) {
+      .highlights { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="brand">
+        <h1>SentinelRail MoonBit · 720p HD 中文配音演示</h1>
+        <p>面向 AI Agent 的确定性整数预算账本、Prompt Injection 拦截、2-of-2 多签审批与纯 MoonBit SHA-256 审计哈希链</p>
+      </div>
+      <div class="actions">
+        <a class="btn primary" href="./">打开在线交互演练台</a>
+        <a class="btn" href="./moonbit_demo.mp4" download>下载 MP4</a>
+        <a class="btn" href="https://github.com/Sealkeeper/sentinelrail-moonbit" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
+      </div>
+    </header>
+
+    <section class="player-card">
+      <video id="demoVideo" controls playsinline preload="metadata" src="./moonbit_demo.mp4">
+        您的浏览器不支持 HTML5 视频播放，请点击上方“下载 MP4”观看。
+      </video>
+      <div class="chapters" aria-label="视频章节导航">
+        <button type="button" class="chapter-btn" data-seek="0"><span class="t">00:00</span><span class="l">内核全景与 97 断言多后端指标</span></button>
+        <button type="button" class="chapter-btn" data-seek="16"><span class="t">00:16</span><span class="l">小额放行与 2-of-2 多签审批</span></button>
+        <button type="button" class="chapter-btn" data-seek="34"><span class="t">00:34</span><span class="l">拆单绕过 / 越权工具 / 注入拦截</span></button>
+        <button type="button" class="chapter-btn" data-seek="50"><span class="t">00:50</span><span class="l">纯 MoonBit SHA-256 审计链与篡改检测</span></button>
+      </div>
+    </section>
+
+    <section class="highlights">
+      <div class="hi-card">
+        <h3>纯 MoonBit 零外部依赖</h3>
+        <p>FIPS 180-4 SHA-256、Int64 溢出安全账本、反拆单与反提示词注入规则 100% 原生实现。</p>
+      </div>
+      <div class="hi-card">
+        <h3>四后端同源编译 · 97 断言</h3>
+        <p>单份源码全绿通过 wasm / wasm-gc / js / native 测试，浏览器直接加载真实编译的 MoonBit JS 产物。</p>
+      </div>
+      <div class="hi-card">
+        <h3>3-OS GitHub Actions 绿灯</h3>
+        <p>Ubuntu / macOS / Windows 三平台自动验证 moon check --deny-warn、fmt、CLI 与 ESM 桥接。</p>
+      </div>
+    </section>
+
+    <footer>
+      Sealkeeper/sentinelrail-moonbit · Apache-2.0 · <a href="./">返回交互演练台</a>
+    </footer>
+  </div>
+  <script>
+    const v = document.getElementById('demoVideo');
+    document.querySelectorAll('[data-seek]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sec = Number(btn.getAttribute('data-seek')) || 0;
+        v.currentTime = sec;
+        v.play().catch(() => {});
+      });
+    });
+  </script>
+</body>
+</html>

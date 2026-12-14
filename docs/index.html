@@ -183,6 +183,53 @@
       margin-bottom: 18px;
     }
 
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric-chip {
+      background: linear-gradient(135deg, rgba(18, 26, 46, 0.96), rgba(24, 35, 61, 0.85));
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+      min-width: 0;
+    }
+
+    .metric-chip .m-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .metric-chip .m-val {
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .metric-chip .m-sub {
+      font-size: 0.71rem;
+      color: var(--accent);
+      margin-top: 2px;
+      font-family: var(--mono);
+    }
+
+    .btn-link.video-cta {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(56, 189, 248, 0.22));
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+    }
+
+    .preset-btn.active-preset {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -489,6 +536,9 @@
     }
 
     @media (max-width: 960px) {
+      .metrics-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
       .budgets-grid {
         grid-template-columns: 1fr;
       }
@@ -527,11 +577,35 @@
         </p>
       </div>
       <div class="header-actions">
+        <a class="btn-link video-cta" id="videoDemoLink" href="./demo.html">▶ HD 配音演示视频</a>
         <button id="langToggle" type="button">EN / 中文</button>
-        <button id="resetBtn" type="button" class="danger">Reset Engine</button>
+        <button id="resetBtn" type="button" class="danger">重置引擎</button>
         <a class="btn-link" href="https://github.com/Sealkeeper/sentinelrail-moonbit" target="_blank" rel="noopener noreferrer">GitHub Repo ↗</a>
       </div>
     </header>
+
+    <section class="metrics-strip" aria-label="Multi-backend build and verification metrics">
+      <div class="metric-chip">
+        <div class="m-label" data-i18n="m_tests_l">多后端单元测试 / Multi-Target</div>
+        <div class="m-val">21 Suites · 97 Assertions</div>
+        <div class="m-sub">wasm · wasm-gc · js · native</div>
+      </div>
+      <div class="metric-chip">
+        <div class="m-label" data-i18n="m_ci_l">三平台持续集成 / 3-OS CI</div>
+        <div class="m-val" style="color:#34d399;">PASSING (0 Warn)</div>
+        <div class="m-sub">Ubuntu · macOS · Windows</div>
+      </div>
+      <div class="metric-chip">
+        <div class="m-label" data-i18n="m_crypto_l">密码学审计内核 / Zero-Dep Crypto</div>
+        <div class="m-val">Pure MoonBit SHA-256</div>
+        <div class="m-sub">FIPS 180-4 · NIST Vectors OK</div>
+      </div>
+      <div class="metric-chip">
+        <div class="m-label" data-i18n="m_ledger_l">确定性防越权 / Safety Kernel</div>
+        <div class="m-val">Int64 Minor Units</div>
+        <div class="m-sub">Anti-Injection · Anti-Smurfing</div>
+      </div>
+    </section>
 
     <section class="budgets-grid" id="budgetsGrid" aria-label="Multi-asset budgets"></section>
 
@@ -671,6 +745,17 @@
     const i18n = {
       zh: {
         heroSubtitle: '面向 AI Agent 的确定性整数预算账本、工具白名单策略引擎、多签审批状态机与纯 MoonBit SHA-256 审计哈希链（浏览器内直接运行真实编译出的 MoonBit JS 产物）。',
+        videoDemoLink: '▶ HD 配音演示视频',
+        resetBtn: '重置引擎',
+        evalSubmitBtn: '执行 MoonBit 策略评测',
+        nextKeyBtn: '新幂等键',
+        expireBtn: '清扫过期提案',
+        verifyAuditBtn: '校验 SHA-256 链',
+        tamperAuditBtn: '模拟历史日志篡改',
+        m_tests_l: '多后端单元测试 / Multi-Target',
+        m_ci_l: '三平台持续集成 / 3-OS CI',
+        m_crypto_l: '密码学审计内核 / Zero-Dep Crypto',
+        m_ledger_l: '确定性防越权 / Safety Kernel',
         simTitle: 'AI Agent 动作评测与攻击模拟',
         queueTitle: '两阶段 / 多签审批状态机队列',
         auditTitle: '纯 MoonBit SHA-256 确定性审计哈希链',
@@ -691,6 +776,17 @@
       },
       en: {
         heroSubtitle: 'Deterministic integer-unit budget ledger, tool RBAC guardrail, multi-sig approval state machine, and pure MoonBit SHA-256 audit hash chain — running the real compiled MoonBit JS module directly in-browser.',
+        videoDemoLink: '▶ HD Demo Video',
+        resetBtn: 'Reset Engine',
+        evalSubmitBtn: 'Evaluate Action (MoonBit)',
+        nextKeyBtn: 'New Key',
+        expireBtn: 'Sweep Expired',
+        verifyAuditBtn: 'Verify SHA-256 Chain',
+        tamperAuditBtn: 'Simulate Retroactive Tamper',
+        m_tests_l: 'Multi-Target Unit Tests',
+        m_ci_l: '3-OS GitHub Actions CI',
+        m_crypto_l: 'Zero-Dependency Cryptography',
+        m_ledger_l: 'Deterministic Guardrail Kernel',
         simTitle: 'AI Agent Policy Evaluation & Attack Lab',
         queueTitle: 'Two-Phase / Multi-Sig Approval Queue',
         auditTitle: 'Pure MoonBit SHA-256 Deterministic Audit Chain',
@@ -728,6 +824,13 @@
     function applyLang() {
       const t = i18n[lang];
       document.getElementById('heroSubtitle').textContent = t.heroSubtitle;
+      document.getElementById('videoDemoLink').textContent = t.videoDemoLink;
+      document.getElementById('resetBtn').textContent = t.resetBtn;
+      document.getElementById('evalSubmitBtn').textContent = t.evalSubmitBtn;
+      document.getElementById('nextKeyBtn').textContent = t.nextKeyBtn;
+      document.getElementById('expireBtn').textContent = t.expireBtn;
+      document.getElementById('verifyAuditBtn').textContent = t.verifyAuditBtn;
+      document.getElementById('tamperAuditBtn').textContent = t.tamperAuditBtn;
       document.getElementById('simTitle').textContent = t.simTitle;
       document.getElementById('queueTitle').textContent = t.queueTitle;
       document.getElementById('auditTitle').textContent = t.auditTitle;
@@ -736,6 +839,16 @@
         if (t[key]) el.textContent = t[key];
       });
       if (currentSnapshot) renderSnapshot(currentSnapshot);
+    }
+
+    function syncFormFromParams(params) {
+      document.getElementById('fKey').value = params.key;
+      document.getElementById('fAgent').value = params.agent;
+      document.getElementById('fTool').value = params.tool;
+      document.getElementById('fAsset').value = params.asset;
+      document.getElementById('fAmount').value = String(params.amount);
+      document.getElementById('fRecipient').value = params.recipient;
+      document.getElementById('fMemo').value = params.memo;
     }
 
     function setVerdict(kind, headline, payloadObj) {
@@ -914,6 +1027,7 @@
     }
 
     function runEvaluation(params) {
+      syncFormFromParams(params);
       simClock += 10;
       const raw = sr.evaluate_action(
         params.key,
@@ -946,6 +1060,8 @@
     // Presets
     document.querySelectorAll('[data-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active-preset'));
+        btn.classList.add('active-preset');
         const type = btn.getAttribute('data-preset');
         if (type === 'normal') {
           const k = nextKey('pay');
