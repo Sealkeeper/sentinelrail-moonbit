@@ -93,11 +93,14 @@ pub struct AuditChain {
   entries : Array[AuditEntry]
 }
 pub fn AuditChain::append(Self, Int64, AuditEventKind, String, String, String) -> AuditEntry
+pub fn AuditChain::count_by_kind(Self, AuditEventKind) -> Int32
 pub fn AuditChain::entries(Self) -> Array[AuditEntry]
 pub fn AuditChain::head_hash(Self) -> String
+pub fn AuditChain::integrity_report(Self) -> String
 pub fn AuditChain::length(Self) -> Int32
 pub fn AuditChain::new() -> Self
 pub fn AuditChain::tamper_summary_for_test(Self, Int32, String) -> Bool
+pub fn AuditChain::to_jsonl(Self) -> String
 pub fn AuditChain::verify(Self) -> AuditVerifyResult
 
 #derive(Eq, @debug.Debug)
@@ -250,11 +253,13 @@ pub struct SentinelRail {
 }
 pub fn SentinelRail::approve(Self, String, String, Int64) -> ProposalStatus raise StateError
 pub fn SentinelRail::audit_chain(Self) -> AuditChain
+pub fn SentinelRail::audit_integrity_report(Self) -> String
 pub fn SentinelRail::cooldown_policy(Self) -> CooldownPolicy
 pub fn SentinelRail::create_draft(Self, ActionRequest) -> Result[String, GuardViolation]
 pub fn SentinelRail::evaluate(Self, ActionRequest) -> Decision
 pub fn SentinelRail::execute(Self, String, Int64) -> String raise StateError
 pub fn SentinelRail::expire_stale(Self, Int64) -> Int32
+pub fn SentinelRail::export_audit_jsonl(Self) -> String
 pub fn SentinelRail::get_proposal(Self, String) -> Proposal?
 pub fn SentinelRail::ledger(Self) -> BudgetLedger
 pub fn SentinelRail::new(PolicyConfig) -> Self

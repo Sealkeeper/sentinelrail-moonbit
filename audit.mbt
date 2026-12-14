@@ -185,6 +185,66 @@ pub fn AuditChain::verify(self : AuditChain) -> AuditVerifyResult {
 }
 
 ///|
+/// Counts audit entries matching a specific `AuditEventKind`.
+pub fn AuditChain::count_by_kind(
+  self : AuditChain,
+  kind : AuditEventKind,
+) -> Int32 {
+  let mut count = 0
+  for e in self.entries {
+    if e.kind == kind {
+      count = count + 1
+    }
+  }
+  count
+}
+
+///|
+/// Formats a deterministic, human-readable SHA-256 chain integrity report
+/// summarizing verification status, genesis/head hashes, event breakdown,
+/// and exact tamper location when broken.
+pub fn AuditChain::integrity_report(self : AuditChain) -> String {
+  let total = self.entries.length()
+  let buf = StringBuilder()
+  buf.write_string("=== SentinelRail Audit Chain Integrity Report ===\n")
+  match self.verify() {
+    Valid(verified) => {
+      buf.write_string("status: VALID\n")
+      buf.write_string("total_entries: " + total.to_string() + "\n")
+      buf.write_string("verified_entries: " + verified.to_string() + "\n")
+    }
+    BrokenAt(seq, reason) => {
+      buf.write_string("status: BROKEN\n")
+      buf.write_string("total_entries: " + total.to_string() + "\n")
+      buf.write_string("verified_entries: " + (seq - 1).to_string() + "\n")
+      buf.write_string("broken_at_seq: " + seq.to_string() + "\n")
+      buf.write_string("failure_reason: " + reason + "\n")
+    }
+  }
+  buf.write_string("genesis_hash: " + genesis_hash + "\n")
+  buf.write_string("head_hash: " + self.head_hash() + "\n")
+  buf.write_string(
+    "events: draft=" +
+    self.count_by_kind(DraftCreated).to_string() +
+    " allow=" +
+    self.count_by_kind(EvaluatedAllow).to_string() +
+    " approval_required=" +
+    self.count_by_kind(EvaluatedApprovalRequired).to_string() +
+    " deny=" +
+    self.count_by_kind(EvaluatedDeny).to_string() +
+    " approved=" +
+    self.count_by_kind(Approved).to_string() +
+    " rejected=" +
+    self.count_by_kind(Rejected).to_string() +
+    " executed=" +
+    self.count_by_kind(Executed).to_string() +
+    " expired=" +
+    self.count_by_kind(Expired).to_string(),
+  )
+  buf.to_string()
+}
+
+///|
 /// Deliberately mutates a summary in-place (for security verification tests
 /// and interactive tamper-detection demonstrations).
 pub fn AuditChain::tamper_summary_for_test(

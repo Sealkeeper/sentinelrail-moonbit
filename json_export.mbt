@@ -325,6 +325,34 @@ fn audit_entry_to_json(e : AuditEntry) -> String {
 }
 
 ///|
+/// Exports the entire audit hash chain as Newline-Delimited JSON (JSONL / NDJSON),
+/// one compact deterministic JSON object per line for SIEM/log-pipeline ingestion.
+/// Returns an empty string when the chain has no entries.
+pub fn AuditChain::to_jsonl(self : AuditChain) -> String {
+  let buf = StringBuilder()
+  let entries = self.entries()
+  for i = 0; i < entries.length(); i = i + 1 {
+    if i > 0 {
+      buf.write_char('\n')
+    }
+    buf.write_string(audit_entry_to_json(entries[i]))
+  }
+  buf.to_string()
+}
+
+///|
+/// Exports the engine's audit trail in JSONL (NDJSON) format.
+pub fn SentinelRail::export_audit_jsonl(self : SentinelRail) -> String {
+  self.audit.to_jsonl()
+}
+
+///|
+/// Formats the engine's SHA-256 audit chain integrity report.
+pub fn SentinelRail::audit_integrity_report(self : SentinelRail) -> String {
+  self.audit.integrity_report()
+}
+
+///|
 /// Serializes full SentinelRail runtime state (asset budgets at `now`,
 /// proposals, settled ledger count, audit chain, and live chain integrity)
 /// as a deterministic JSON string.
