@@ -137,11 +137,21 @@ pub struct BudgetLedger {
 }
 pub fn BudgetLedger::count_in_window(Self, String, String, Int64, Int64) -> Int32
 pub fn BudgetLedger::detect_structuring(Self, AssetPolicy, ActionRequest) -> (Int32, Int64, Int64)?
+pub fn BudgetLedger::last_recipient_spend_ts(Self, String, String, String, Int64) -> Int64?
 pub fn BudgetLedger::new() -> Self
 pub fn BudgetLedger::record_spend(Self, ActionRequest) -> Unit
 pub fn BudgetLedger::records(Self) -> Array[LedgerRecord]
 pub fn BudgetLedger::remaining_budget(Self, AssetPolicy, Int64) -> Int64
 pub fn BudgetLedger::spent_in_window(Self, String, Int64, Int64) -> Int64?
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CooldownPolicy {
+  recipient_cooldown_seconds : Int64
+  duplicate_burst_window_seconds : Int64
+  max_duplicate_burst : Int32
+}
+pub fn CooldownPolicy::disabled() -> Self
+pub fn CooldownPolicy::strict_default() -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Decision {
@@ -163,6 +173,8 @@ pub(all) enum GuardViolation {
   DailyLimitExceeded(Int64, Int64)
   VelocityLimitExceeded(Int32, Int32)
   StructuringDetected(Int32, Int64, Int64)
+  RecipientCooldownActive(String, Int64)
+  DuplicateBurstDetected(String, Int32, Int32)
   ReplayDetected(String)
 }
 pub fn GuardViolation::code(Self) -> String
@@ -227,15 +239,18 @@ pub fn ProposalStatus::label(Self) -> String
 
 pub struct SentinelRail {
   policy : PolicyConfig
+  cooldown : CooldownPolicy
   ledger : BudgetLedger
   proposals : Map[String, Proposal]
   proposal_order : Array[String]
   idempotency_index : Map[String, String]
+  burst_history : Array[(String, Int64)]
   audit : AuditChain
   mut next_proposal_seq : Int32
 }
 pub fn SentinelRail::approve(Self, String, String, Int64) -> ProposalStatus raise StateError
 pub fn SentinelRail::audit_chain(Self) -> AuditChain
+pub fn SentinelRail::cooldown_policy(Self) -> CooldownPolicy
 pub fn SentinelRail::create_draft(Self, ActionRequest) -> Result[String, GuardViolation]
 pub fn SentinelRail::evaluate(Self, ActionRequest) -> Decision
 pub fn SentinelRail::execute(Self, String, Int64) -> String raise StateError
@@ -249,6 +264,7 @@ pub fn SentinelRail::reject(Self, String, String, String, Int64) -> ProposalStat
 pub fn SentinelRail::snapshot_json(Self, Int64) -> String
 pub fn SentinelRail::submit_draft(Self, String, Int64) -> Decision raise StateError
 pub fn SentinelRail::verify_audit_chain(Self) -> AuditVerifyResult
+pub fn SentinelRail::with_cooldown(PolicyConfig, CooldownPolicy) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ToolRule {

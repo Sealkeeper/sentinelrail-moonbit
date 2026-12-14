@@ -107,6 +107,31 @@ pub fn BudgetLedger::count_in_window(
 }
 
 ///|
+/// Returns the most recent settled spend timestamp (`<= now`) for a given
+/// `(agent_id, asset, recipient)` tuple, or `None` if no prior spend exists.
+pub fn BudgetLedger::last_recipient_spend_ts(
+  self : BudgetLedger,
+  agent_id : String,
+  asset : String,
+  recipient : String,
+  now : Int64,
+) -> Int64? {
+  let mut latest : Int64? = None
+  for rec in self.records {
+    if rec.agent_id == agent_id &&
+      rec.asset == asset &&
+      rec.recipient == recipient &&
+      rec.timestamp <= now {
+      match latest {
+        Some(prev) => if rec.timestamp > prev { latest = Some(rec.timestamp) }
+        None => latest = Some(rec.timestamp)
+      }
+    }
+  }
+  latest
+}
+
+///|
 /// Computes remaining daily budget in minor units for `asset` at timestamp `now`.
 pub fn BudgetLedger::remaining_budget(
   self : BudgetLedger,

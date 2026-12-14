@@ -41,6 +41,34 @@ pub(all) struct ToolRule {
 }
 
 ///|
+/// Per-recipient cooldown window and duplicate-request burst guard settings.
+/// Setting any window or limit to `<= 0` disables that specific check.
+#derive(Eq, Debug)
+pub(all) struct CooldownPolicy {
+  recipient_cooldown_seconds : Int64
+  duplicate_burst_window_seconds : Int64
+  max_duplicate_burst : Int32
+}
+
+///|
+pub fn CooldownPolicy::disabled() -> CooldownPolicy {
+  {
+    recipient_cooldown_seconds: 0L,
+    duplicate_burst_window_seconds: 0L,
+    max_duplicate_burst: 0,
+  }
+}
+
+///|
+pub fn CooldownPolicy::strict_default() -> CooldownPolicy {
+  {
+    recipient_cooldown_seconds: 30L,
+    duplicate_burst_window_seconds: 60L,
+    max_duplicate_burst: 2,
+  }
+}
+
+///|
 /// Full guardrail configuration governing assets, tools, recipients, and TTLs.
 #derive(Eq, Debug)
 pub(all) struct PolicyConfig {
@@ -83,6 +111,8 @@ pub(all) enum GuardViolation {
   DailyLimitExceeded(Int64, Int64)
   VelocityLimitExceeded(Int32, Int32)
   StructuringDetected(Int32, Int64, Int64)
+  RecipientCooldownActive(String, Int64)
+  DuplicateBurstDetected(String, Int32, Int32)
   ReplayDetected(String)
 }
 
@@ -172,6 +202,8 @@ pub fn GuardViolation::code(self : GuardViolation) -> String {
     DailyLimitExceeded(_, _) => "DAILY_LIMIT_EXCEEDED"
     VelocityLimitExceeded(_, _) => "VELOCITY_LIMIT_EXCEEDED"
     StructuringDetected(_, _, _) => "STRUCTURING_DETECTED"
+    RecipientCooldownActive(_, _) => "RECIPIENT_COOLDOWN_ACTIVE"
+    DuplicateBurstDetected(_, _, _) => "DUPLICATE_BURST_DETECTED"
     ReplayDetected(_) => "REPLAY_DETECTED"
   }
 }
@@ -210,6 +242,20 @@ pub fn GuardViolation::message(self : GuardViolation) -> String {
       total.to_string() +
       " >= structuring threshold " +
       threshold.to_string()
+    RecipientCooldownActive(recipient, remaining) =>
+      "Per-recipient cooldown active for " +
+      recipient +
+      ": retry after " +
+      remaining.to_string() +
+      "s"
+    DuplicateBurstDetected(sig, seen, max_allowed) =>
+      "Duplicate request burst blocked (" +
+      sig +
+      "): " +
+      seen.to_string() +
+      " matching requests in window (max " +
+      max_allowed.to_string() +
+      ")"
     ReplayDetected(reason) => "Idempotency / replay violation: " + reason
   }
 }

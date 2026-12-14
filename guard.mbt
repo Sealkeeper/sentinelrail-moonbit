@@ -10,25 +10,44 @@
 ///|
 pub struct SentinelRail {
   policy : PolicyConfig
+  cooldown : CooldownPolicy
   ledger : BudgetLedger
   proposals : Map[String, Proposal]
   proposal_order : Array[String]
   idempotency_index : Map[String, String]
+  burst_history : Array[(String, Int64)]
   audit : AuditChain
   mut next_proposal_seq : Int32
 }
 
 ///|
 pub fn SentinelRail::new(policy : PolicyConfig) -> SentinelRail {
+  SentinelRail::with_cooldown(policy, CooldownPolicy::disabled())
+}
+
+///|
+/// Constructs a `SentinelRail` engine with explicit per-recipient cooldown and
+/// duplicate-request burst protection enabled.
+pub fn SentinelRail::with_cooldown(
+  policy : PolicyConfig,
+  cooldown : CooldownPolicy,
+) -> SentinelRail {
   {
     policy,
+    cooldown,
     ledger: BudgetLedger::new(),
     proposals: Map([]),
     proposal_order: [],
     idempotency_index: Map([]),
+    burst_history: [],
     audit: AuditChain::new(),
     next_proposal_seq: 1,
   }
+}
+
+///|
+pub fn SentinelRail::cooldown_policy(self : SentinelRail) -> CooldownPolicy {
+  self.cooldown
 }
 
 ///|
@@ -148,6 +167,40 @@ pub fn request_fingerprint(req : ActionRequest) -> String {
 }
 
 ///|
+/// Canonical tuple signature (excluding `idempotency_key` and `timestamp`)
+/// used to detect runaway agent retry loops sending identical payloads under
+/// freshly generated idempotency keys.
+fn duplicate_burst_signature(req : ActionRequest) -> String {
+  req.agent_id +
+  "|" +
+  req.tool_name +
+  "|" +
+  req.asset +
+  "|" +
+  req.amount.to_string() +
+  "|" +
+  req.recipient
+}
+
+///|
+fn SentinelRail::count_duplicate_burst(
+  self : SentinelRail,
+  signature : String,
+  now : Int64,
+  window_seconds : Int64,
+) -> Int32 {
+  let cutoff = now - window_seconds
+  let mut count = 0
+  for item in self.burst_history {
+    let (sig, ts) = item
+    if sig == signature && ts > cutoff && ts <= now {
+      count = count + 1
+    }
+  }
+  count
+}
+
+///|
 fn SentinelRail::alloc_proposal_id(self : SentinelRail) -> String {
   let id = "prop-" + self.next_proposal_seq.to_string()
   self.next_proposal_seq = self.next_proposal_seq + 1
@@ -227,6 +280,42 @@ fn SentinelRail::check_policy_rules(
     return Err(
       SingleTxLimitExceeded(req.amount, asset_policy.max_single_amount),
     )
+  }
+
+  // 6b. Per-recipient cooldown window
+  if self.cooldown.recipient_cooldown_seconds > 0L {
+    match
+      self.ledger.last_recipient_spend_ts(
+        req.agent_id,
+        req.asset,
+        req.recipient,
+        req.timestamp,
+      ) {
+      Some(last_ts) => {
+        let elapsed = req.timestamp - last_ts
+        if elapsed < self.cooldown.recipient_cooldown_seconds {
+          let remaining = self.cooldown.recipient_cooldown_seconds - elapsed
+          return Err(RecipientCooldownActive(req.recipient, remaining))
+        }
+      }
+      None => ()
+    }
+  }
+
+  // 6c. Duplicate request burst protection (distinct idempotency keys with same intent)
+  if self.cooldown.duplicate_burst_window_seconds > 0L &&
+    self.cooldown.max_duplicate_burst > 0 {
+    let sig = duplicate_burst_signature(req)
+    let seen = self.count_duplicate_burst(
+      sig,
+      req.timestamp,
+      self.cooldown.duplicate_burst_window_seconds,
+    )
+    if seen >= self.cooldown.max_duplicate_burst {
+      return Err(
+        DuplicateBurstDetected(sig, seen, self.cooldown.max_duplicate_burst),
+      )
+    }
   }
 
   // 7. Sliding-window velocity rate limit
@@ -417,7 +506,8 @@ pub fn SentinelRail::submit_draft(
       )
       Deny(v)
     }
-    Ok((req_approvals, _)) =>
+    Ok((req_approvals, _)) => {
+      self.burst_history.push((duplicate_burst_signature(eval_req), now))
       if req_approvals > 0 {
         let updated : Proposal = {
           proposal_id: prop.proposal_id,
@@ -471,6 +561,7 @@ pub fn SentinelRail::submit_draft(
         )
         Allow(proposal_id)
       }
+    }
   }
 }
 
@@ -567,6 +658,7 @@ pub fn SentinelRail::evaluate(
       Deny(v)
     }
     Ok((req_approvals, _)) => {
+      self.burst_history.push((duplicate_burst_signature(req), req.timestamp))
       let proposal_id = self.alloc_proposal_id()
       if req_approvals > 0 {
         let proposal : Proposal = {
