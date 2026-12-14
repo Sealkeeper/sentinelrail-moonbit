@@ -1,16 +1,17 @@
 # SentinelRail MoonBit (`Sealkeeper/sentinelrail`)
 
 [![3-OS CI (Ubuntu/macOS/Windows)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml/badge.svg)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml)
-[![Tests](https://img.shields.io/badge/Tests-21%20Suites%20%7C%2097%20Assertions-10b981)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml)
+[![Tests](https://img.shields.io/badge/Tests-38%20Suites%20%7C%20200%20Assertions-10b981)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml)
 [![Targets](https://img.shields.io/badge/MoonBit-WASM%20%7C%20WASM--GC%20%7C%20JS%20%7C%20Native-6366f1)](https://www.moonbitlang.com/)
 [![Live Workbench](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0ea5e9)](https://sealkeeper.github.io/sentinelrail-moonbit/)
 [![HD Demo Video](https://img.shields.io/badge/Demo%20Video-720p%20%E4%B8%AD%E6%96%87%E9%85%8D%E9%9F%B3-f59e0b)](https://sealkeeper.github.io/sentinelrail-moonbit/demo.html)
 [![License](https://img.shields.io/badge/License-Apache--2.0-10b981)](./LICENSE)
 
-> **面向 AI Agent 的确定性整数预算账本、工具策略护栏、2-of-2 多签审批状态机与纯 MoonBit FIPS 180-4 SHA-256 审计哈希链（零外部依赖 · 97 断言跨 WASM / WASM-GC / JS / Native 四后端编译 · 3-OS CI 全绿）。**
+> **面向 AI Agent 的确定性整数预算账本、工具策略护栏、2-of-2 / 3-of-3 多签审批状态机与纯 MoonBit FIPS 180-4 SHA-256 审计哈希链（零外部依赖 · 38 测试块 / 200 断言跨 WASM / WASM-GC / JS / Native 四后端编译 · 3-OS CI 全绿）。**
 
 - 🌐 **在线交互演练台（加载真实编译 MoonBit JS 产物）**：https://sealkeeper.github.io/sentinelrail-moonbit/
 - 🎬 **720p HD 中文配音演示视频**：[在线播放页 (`demo.html`)](https://sealkeeper.github.io/sentinelrail-moonbit/demo.html) · [MP4 直链 (`moonbit_demo.mp4`)](https://sealkeeper.github.io/sentinelrail-moonbit/moonbit_demo.mp4)
+- 📖 **中文文档与安全架构**：[简体中文快速上手 (`README.zh-CN.md`)](./README.zh-CN.md) · [双语架构、API 参考与安全威胁模型 (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md)
 
 ```mermaid
 flowchart LR
@@ -32,7 +33,7 @@ flowchart LR
 
 - **零依赖原生实现**：包括 **FIPS 180-4 SHA-256** 密码学哈希（NIST 官方测试向量 100% 通过）与 JSON 序列化在内，100% 纯 MoonBit 编写，无外部依赖。
 - **确定性整数最小单位账本**：所有金额使用 `Int64` 最小单位（USD cents / CNY fen / TOKENS）并做显式溢出校验 `safe_add_nonneg`，彻底杜绝 IEEE-754 浮点漂移。
-- **跨目标一致行为与 3-OS CI 门禁**：同一份源码通过 `21 个测试块 / 97 个断言` 覆盖 `wasm`、`wasm-gc`、`js`、`native` 四后端，Ubuntu / macOS / Windows 三平台 CI 全部零警告绿灯。
+- **跨目标一致行为与 3-OS CI 门禁**：同一份源码通过 `38 个测试块 / 200 个断言` 覆盖 `wasm`、`wasm-gc`、`js`、`native` 四后端，Ubuntu / macOS / Windows 三平台 CI 全部零警告绿灯。
 
 ---
 
@@ -61,11 +62,14 @@ flowchart TD
 
 | 模块 / Module | 核心文件 | 工程与安全保证 / Guarantees |
 | --- | --- | --- |
-| **多资产整数预算账本** | [`ledger.mbt`](./ledger.mbt) | 支持多币种/多资产独立额度（`USD` / `CNY` / `TOKENS`）、单笔上限、滚动 24h 日窗口、`safe_add_nonneg` 防 `Int64` 溢出 |
+| **多资产整数预算账本** | [`ledger.mbt`](./ledger.mbt) | 支持多币种/多资产独立额度（`USD` / `CNY` / `USDC` / `EUR` / `TOKENS` / `COMPUTE_UNITS`）、单笔上限、滚动 24h 日窗口、`safe_add_nonneg` 防 `Int64` 溢出 |
 | **频率限流与反拆单绕过** | [`ledger.mbt`](./ledger.mbt) | 滑动窗口频率限制（Velocity Rate Limiter）+ 反拆单/洗钱式拆分（Structuring / Smurfing）拦截 |
+| **单收款人冷却与重复突发防线** | [`guard.mbt`](./guard.mbt), [`ledger.mbt`](./ledger.mbt), [`types.mbt`](./types.mbt) | `CooldownPolicy` 支持同收款人冷却窗口（`RecipientCooldownActive`）与换新幂等键的重复请求风暴拦截（`DuplicateBurstDetected`） |
 | **工具与收款策略引擎** | [`guard.mbt`](./guard.mbt) | `LowRisk` / `HighRisk` / `Forbidden` 分级治理、全局与工具级白名单/黑名单、反提示词注入与路径遍历拦截 |
-| **两阶段与多签审批状态机** | [`guard.mbt`](./guard.mbt), [`types.mbt`](./types.mbt) | `Draft -> PendingApproval -> Approved / Rejected -> Executed / Expired`，防重复审批、防重放、防并发 TOCTOU 超支 |
-| **纯 MoonBit SHA-256 审计链** | [`sha256.mbt`](./sha256.mbt), [`audit.mbt`](./audit.mbt) | 零依赖 FIPS 180-4 SHA-256（通过 NIST 官方测试向量校验），逐条哈希链接并支持 `verify_audit_chain()` 精确定位篡改序号 |
+| **内置多场景护栏预设** | [`presets.mbt`](./presets.mbt) | 开箱即用的 `cloud-ops`、`api-billing`、`treasury` 三套多资产多签策略预设与名称解析器 |
+| **两阶段与多签审批状态机** | [`guard.mbt`](./guard.mbt), [`types.mbt`](./types.mbt) | `Draft -> PendingApproval -> Approved / Rejected -> Executed / Expired`，支持 2-of-2 / 3-of-3 多签、防重复审批、防重放、防并发 TOCTOU 超支 |
+| **纯 MoonBit SHA-256 审计链与 JSONL 导出** | [`sha256.mbt`](./sha256.mbt), [`audit.mbt`](./audit.mbt), [`json_export.mbt`](./json_export.mbt) | 零依赖 FIPS 180-4 SHA-256（通过 NIST 官方向量），支持 `verify_audit_chain()` 精确定位篡改序号、SIEM JSONL 流式导出与人类可读完整性报告 |
+| **确定性策略快照序列化** | [`json_export.mbt`](./json_export.mbt) | 按键排序规范化导出 `PolicyConfig` JSON 与 `policy_config_digest` SHA-256 指纹，跨平台/跨插入顺序字节级一致 |
 | **浏览器 ESM 桥接与演练台** | [`bridge/bridge.mbt`](./bridge/bridge.mbt), [`docs/index.html`](./docs/index.html) | `#export_name` 原生导出 ESM，支持 6 大攻击/审批一键演练、时钟推进、篡改注入与实时验真 |
 
 ---
@@ -76,7 +80,7 @@ flowchart TD
 # 1. 静态检查（零警告门禁）
 moon check --deny-warn
 
-# 2. 运行多目标单元测试（21 个测试块 / 97 个断言）
+# 2. 运行多目标单元测试（38 个测试块 / 200 个断言）
 moon test --target wasm
 moon test --target wasm-gc
 moon test --target js --release
@@ -139,17 +143,24 @@ let verify = engine.verify_audit_chain()
 sentinelrail-moonbit/
 ├── moon.mod                      # 模块清单（Sealkeeper/sentinelrail）
 ├── moon.pkg                      # 根库包配置
-├── types.mbt                     # 领域类型、策略结构、违规枚举与状态机错误
+├── types.mbt                     # 领域类型、策略/冷却结构、违规枚举与状态机错误
 ├── sha256.mbt                    # 纯 MoonBit FIPS 180-4 SHA-256 实现
-├── audit.mbt                     # 确定性 SHA-256 审计哈希链与防篡改校验
-├── ledger.mbt                    # 多资产整数账本、滑动窗口限流与反拆单检测
-├── guard.mbt                     # 策略引擎、反注入守卫、幂等重放与多签状态机
-├── json_export.mbt               # 零依赖确定性 JSON 快照序列化
-├── sentinelrail_test.mbt         # 黑盒单元测试（正常流/边界/攻击/TOCTOU/审计链）
-├── sentinelrail_wbtest.mbt       # 白盒单元测试（溢出算术/UTF-8/指纹）
+├── audit.mbt                     # 确定性 SHA-256 审计哈希链、篡改校验与完整性报告
+├── ledger.mbt                    # 多资产整数账本、滑动窗口限流、冷却查询与反拆单检测
+├── guard.mbt                     # 策略引擎、反注入、冷却/突发守卫、幂等重放与多签状态机
+├── presets.mbt                   # 内置三套生产预设（cloud-ops / api-billing / treasury）
+├── json_export.mbt               # 确定性策略/状态快照 JSON 与 SIEM JSONL 审计导出
+├── sentinelrail_test.mbt         # 核心黑盒单元测试（正常流/攻击/TOCTOU/审计链）
+├── sentinelrail_wbtest.mbt       # 核心白盒单元测试（溢出算术/UTF-8/指纹）
+├── policy_export_test.mbt        # 规范化策略 JSON 与指纹确定性测试
+├── presets_test.mbt              # 内置三大生产预设策略测试
+├── cooldown_test.mbt             # 单收款人冷却与重复请求突发防护测试
+├── audit_export_test.mbt         # JSONL 导出与篡改完整性报告测试
+├── boundary_test.mbt             # Int64 饱和/零限额/时钟偏移/多状态过期边界测试
 ├── bridge/                       # JS ESM 桥接包（#export_name -> docs/sentinelrail_engine.js）
-├── cmd/main/                     # 可运行 CLI 端到端演练程序
-├── docs/                         # GitHub Pages 交互演练台（加载真实 MoonBit JS 产物）
+├── cmd/main/                     # 可运行 CLI 端到端演练程序（含预设、冷却与审计报告）
+├── docs/                         # GitHub Pages 演练台、演示视频与双语架构文档（ARCHITECTURE.md）
+├── README.zh-CN.md               # 简体中文快速上手文档
 └── .github/workflows/            # 多平台多目标 GitHub Actions CI
 ```
 
