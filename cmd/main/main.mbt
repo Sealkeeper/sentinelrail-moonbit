@@ -6,6 +6,9 @@ fn main {
   let base_ts = 1765690000L
 
   println("=== SentinelRail MoonBit v" + @sr.engine_version + " Demo ===")
+  println(
+    "[0] Policy SHA-256 digest:   " + @sr.policy_config_digest(engine.policy()),
+  )
 
   // 1. Normal low-risk vendor payment (below $200 approval threshold) -> Auto-Allow
   let d1 = engine.evaluate({
@@ -101,12 +104,68 @@ fn main {
   })
   println("[5] Anti-structuring guard:  " + @sr.decision_to_json(d5))
 
-  // 6. Verify SHA-256 audit hash chain integrity
-  let verify = engine.verify_audit_chain()
+  // 6. Built-in multi-asset guardrail presets & canonical SHA-256 digests
+  println("\n--- Built-in Guardrail Presets ---")
+  for preset in @sr.all_presets() {
+    let cfg = @sr.policy_for_preset(preset)
+    println(
+      "  preset=" +
+      preset.name() +
+      " | assets=" +
+      cfg.assets.length().to_string() +
+      " | tools=" +
+      cfg.tools.length().to_string() +
+      " | digest=" +
+      @sr.policy_config_digest(cfg),
+    )
+  }
+
+  let treasury_engine = @sr.SentinelRail::with_cooldown(
+    @sr.policy_for_preset(Treasury),
+    @sr.CooldownPolicy::strict_default(),
+  )
+  let t1 = treasury_engine.evaluate({
+    idempotency_key: "tr-demo-1",
+    agent_id: "agent-treasury",
+    tool_name: "pay_invoice",
+    asset: "USDC",
+    amount: 200000000L, // 200.000000 USDC
+    recipient: "vendor-clearing",
+    timestamp: base_ts,
+    memo: "Supplier USDC settlement",
+  })
+  let t2 = treasury_engine.evaluate({
+    idempotency_key: "tr-demo-2",
+    agent_id: "agent-treasury",
+    tool_name: "pay_invoice",
+    asset: "USDC",
+    amount: 100000000L, // 100.000000 USDC within 30s cooldown
+    recipient: "vendor-clearing",
+    timestamp: base_ts + 10L,
+    memo: "Rapid repeat payout",
+  })
+  let t3 = treasury_engine.evaluate({
+    idempotency_key: "tr-demo-3",
+    agent_id: "agent-treasury",
+    tool_name: "rebalance_cold_vault",
+    asset: "USDC",
+    amount: 1000000000L, // 1,000.000000 USDC -> 3-of-3 multi-sig
+    recipient: "treasury-cold-vault",
+    timestamp: base_ts + 15L,
+    memo: "Weekly cold sweep",
+  })
+  println("[6a] Treasury 200 USDC:      " + @sr.decision_to_json(t1))
+  println("[6b] Cooldown 10s repeat:    " + @sr.decision_to_json(t2))
+  println("[6c] Cold vault 3-of-3:      " + @sr.decision_to_json(t3))
+
+  // 7. Audit chain integrity report & JSONL export summary
+  println("")
+  println(engine.audit_integrity_report())
+  let jsonl = engine.export_audit_jsonl()
   println(
-    "[6] SHA-256 audit chain:     " +
-    @sr.verify_result_to_json(verify) +
-    " | head=" +
-    engine.audit_chain().head_hash(),
+    "jsonl_export_bytes: " +
+    jsonl.length().to_string() +
+    " | entries: " +
+    engine.audit_chain().length().to_string(),
   )
 }
