@@ -53,6 +53,179 @@ pub fn decision_to_json(d : Decision) -> String {
 }
 
 ///|
+fn string_array_to_json(items : Array[String]) -> String {
+  let buf = StringBuilder()
+  buf.write_char('[')
+  for i = 0; i < items.length(); i = i + 1 {
+    if i > 0 {
+      buf.write_char(',')
+    }
+    buf.write_string(json_escape(items[i]))
+  }
+  buf.write_char(']')
+  buf.to_string()
+}
+
+///|
+/// Deterministic in-place insertion sort for String arrays to guarantee
+/// canonical key ordering across targets when serializing Maps.
+fn sort_strings_copy(items : Array[String]) -> Array[String] {
+  let out : Array[String] = []
+  for item in items {
+    out.push(item)
+  }
+  let len = out.length()
+  for i = 1; i < len; i = i + 1 {
+    let key = out[i]
+    let mut j = i - 1
+    while j >= 0 && out[j] > key {
+      out[j + 1] = out[j]
+      j = j - 1
+    }
+    out[j + 1] = key
+  }
+  out
+}
+
+///|
+/// Serializes a single `AssetPolicy` into deterministic JSON.
+pub fn asset_policy_to_json(ap : AssetPolicy) -> String {
+  "{\"asset\":" +
+  json_escape(ap.asset) +
+  ",\"decimals\":" +
+  ap.decimals.to_string() +
+  ",\"max_single_amount\":" +
+  ap.max_single_amount.to_string() +
+  ",\"daily_limit\":" +
+  ap.daily_limit.to_string() +
+  ",\"window_seconds\":" +
+  ap.window_seconds.to_string() +
+  ",\"approval_threshold\":" +
+  ap.approval_threshold.to_string() +
+  ",\"max_tx_per_window\":" +
+  ap.max_tx_per_window.to_string() +
+  ",\"velocity_window_seconds\":" +
+  ap.velocity_window_seconds.to_string() +
+  ",\"structuring_window_seconds\":" +
+  ap.structuring_window_seconds.to_string() +
+  ",\"structuring_min_count\":" +
+  ap.structuring_min_count.to_string() +
+  ",\"structuring_ratio_bps\":" +
+  ap.structuring_ratio_bps.to_string() +
+  "}"
+}
+
+///|
+/// Serializes a single `ToolRule` into deterministic JSON.
+pub fn tool_rule_to_json(rule : ToolRule) -> String {
+  "{\"tool_name\":" +
+  json_escape(rule.tool_name) +
+  ",\"tier\":" +
+  json_escape(rule.tier.label()) +
+  ",\"required_approvals\":" +
+  rule.required_approvals.to_string() +
+  ",\"allowed_recipients\":" +
+  string_array_to_json(rule.allowed_recipients) +
+  ",\"blocked_recipients\":" +
+  string_array_to_json(rule.blocked_recipients) +
+  "}"
+}
+
+///|
+/// Serializes a full `PolicyConfig` into canonical, key-sorted JSON so that
+/// identical policies produce byte-identical output and SHA-256 digests
+/// regardless of map insertion order.
+pub fn policy_config_to_json(cfg : PolicyConfig) -> String {
+  let asset_keys : Array[String] = []
+  cfg.assets.each(fn(k, _) { asset_keys.push(k) })
+  let sorted_assets = sort_strings_copy(asset_keys)
+
+  let assets_buf = StringBuilder()
+  assets_buf.write_char('{')
+  for i = 0; i < sorted_assets.length(); i = i + 1 {
+    let k = sorted_assets[i]
+    match cfg.assets.get(k) {
+      Some(ap) => {
+        if i > 0 {
+          assets_buf.write_char(',')
+        }
+        assets_buf.write_string(json_escape(k))
+        assets_buf.write_char(':')
+        assets_buf.write_string(asset_policy_to_json(ap))
+      }
+      None => ()
+    }
+  }
+  assets_buf.write_char('}')
+
+  let tool_keys : Array[String] = []
+  cfg.tools.each(fn(k, _) { tool_keys.push(k) })
+  let sorted_tools = sort_strings_copy(tool_keys)
+
+  let tools_buf = StringBuilder()
+  tools_buf.write_char('{')
+  for i = 0; i < sorted_tools.length(); i = i + 1 {
+    let k = sorted_tools[i]
+    match cfg.tools.get(k) {
+      Some(rule) => {
+        if i > 0 {
+          tools_buf.write_char(',')
+        }
+        tools_buf.write_string(json_escape(k))
+        tools_buf.write_char(':')
+        tools_buf.write_string(tool_rule_to_json(rule))
+      }
+      None => ()
+    }
+  }
+  tools_buf.write_char('}')
+
+  let allow_unlisted = if cfg.default_allow_unlisted_tools {
+    "true"
+  } else {
+    "false"
+  }
+
+  "{\"default_allow_unlisted_tools\":" +
+  allow_unlisted +
+  ",\"proposal_ttl_seconds\":" +
+  cfg.proposal_ttl_seconds.to_string() +
+  ",\"max_safe_amount\":" +
+  cfg.max_safe_amount.to_string() +
+  ",\"global_allowed_recipients\":" +
+  string_array_to_json(cfg.global_allowed_recipients) +
+  ",\"global_blocked_recipients\":" +
+  string_array_to_json(cfg.global_blocked_recipients) +
+  ",\"assets\":" +
+  assets_buf.to_string() +
+  ",\"tools\":" +
+  tools_buf.to_string() +
+  "}"
+}
+
+///|
+/// Computes a canonical SHA-256 fingerprint of a `PolicyConfig` for version
+/// pinning, drift detection, and audit attestation.
+pub fn policy_config_digest(cfg : PolicyConfig) -> String {
+  sha256_hex(policy_config_to_json(cfg))
+}
+
+///|
+/// Exports a self-contained configuration snapshot for a live `SentinelRail`
+/// instance including engine version, canonical policy digest, and full policy.
+pub fn SentinelRail::policy_snapshot_json(self : SentinelRail) -> String {
+  let policy_json = policy_config_to_json(self.policy)
+  let digest = sha256_hex(policy_json)
+  "{\"engine_version\":" +
+  json_escape(engine_version) +
+  ",\"policy_digest\":" +
+  json_escape(digest) +
+  ",\"policy\":" +
+  policy_json +
+  "}"
+}
+
+///|
 pub fn verify_result_to_json(r : AuditVerifyResult) -> String {
   match r {
     Valid(n) =>

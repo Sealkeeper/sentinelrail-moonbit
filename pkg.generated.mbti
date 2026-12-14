@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn asset_policy_to_json(AssetPolicy) -> String
+
 pub fn decision_to_json(Decision) -> String
 
 pub fn default_demo_policy() -> PolicyConfig
@@ -18,6 +20,10 @@ pub let int64_max : Int64
 
 pub fn json_escape(String) -> String
 
+pub fn policy_config_digest(PolicyConfig) -> String
+
+pub fn policy_config_to_json(PolicyConfig) -> String
+
 pub fn request_fingerprint(ActionRequest) -> String
 
 pub fn safe_add_nonneg(Int64, Int64) -> Int64?
@@ -25,6 +31,8 @@ pub fn safe_add_nonneg(Int64, Int64) -> Int64?
 pub fn sha256_bytes_hex(Array[Byte]) -> String
 
 pub fn sha256_hex(String) -> String
+
+pub fn tool_rule_to_json(ToolRule) -> String
 
 pub fn verify_result_to_json(AuditVerifyResult) -> String
 
@@ -216,6 +224,7 @@ pub fn SentinelRail::get_proposal(Self, String) -> Proposal?
 pub fn SentinelRail::ledger(Self) -> BudgetLedger
 pub fn SentinelRail::new(PolicyConfig) -> Self
 pub fn SentinelRail::policy(Self) -> PolicyConfig
+pub fn SentinelRail::policy_snapshot_json(Self) -> String
 pub fn SentinelRail::reject(Self, String, String, String, Int64) -> ProposalStatus raise StateError
 pub fn SentinelRail::snapshot_json(Self, Int64) -> String
 pub fn SentinelRail::submit_draft(Self, String, Int64) -> Decision raise StateError
