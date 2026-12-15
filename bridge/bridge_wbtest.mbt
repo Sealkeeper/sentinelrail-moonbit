@@ -49,3 +49,32 @@ test "bridge reset, evaluate, approve, execute, tamper, verify roundtrip" {
     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
   )
 }
+
+///|
+test "bridge policy export/import and preset loader roundtrip" {
+  let presets_json = list_presets()
+  assert_true(presets_json.contains("\"treasury_strict\""))
+  assert_true(presets_json.contains("\"dev_sandbox\""))
+  assert_true(presets_json.contains("\"high_freq_api_agent\""))
+
+  let loaded = load_preset("dev_sandbox", "1765700000")
+  assert_true(loaded.contains("\"ok\":true"))
+  assert_true(loaded.contains("\"preset\":\"dev_sandbox\""))
+
+  let exported = export_policy_json()
+  assert_true(exported.contains("\"TEST_USD\""))
+
+  // Reject malformed policy JSON cleanly without crashing
+  let bad_import = import_policy_json("{\"broken\":", "1765700000")
+  assert_true(bad_import.contains("\"ok\":false"))
+  assert_true(bad_import.contains("\"SYNTAX_ERROR\""))
+
+  // Re-import valid canonical policy JSON cleanly
+  let good_import = import_policy_json(exported, "1765700000")
+  assert_true(good_import.contains("\"ok\":true"))
+  assert_true(good_import.contains("\"policy_digest\""))
+
+  // Unknown preset returns ok:false
+  let bad_preset = load_preset("nonexistent", "1765700000")
+  assert_true(bad_preset.contains("\"ok\":false"))
+}

@@ -104,10 +104,20 @@ fn main {
   })
   println("[5] Anti-structuring guard:  " + @sr.decision_to_json(d5))
 
-  // 6. Built-in multi-asset guardrail presets & canonical SHA-256 digests
-  println("\n--- Built-in Guardrail Presets ---")
+  // 6. Built-in multi-asset guardrail presets & canonical JSON round-trip
+  println("\n--- Built-in Guardrail Presets (6 Curated Templates) ---")
   for preset in @sr.all_presets() {
     let cfg = @sr.policy_for_preset(preset)
+    let raw_json = @sr.export_policy_json(cfg)
+    let rt_status = match @sr.import_policy_json(raw_json) {
+      Ok(parsed) =>
+        if @sr.policy_config_digest(parsed) == @sr.policy_config_digest(cfg) {
+          "roundtrip=OK"
+        } else {
+          "roundtrip=DIGEST_MISMATCH"
+        }
+      Err(e) => "roundtrip=ERR(" + e.code() + ")"
+    }
     println(
       "  preset=" +
       preset.name() +
@@ -115,6 +125,8 @@ fn main {
       cfg.assets.length().to_string() +
       " | tools=" +
       cfg.tools.length().to_string() +
+      " | " +
+      rt_status +
       " | digest=" +
       @sr.policy_config_digest(cfg),
     )

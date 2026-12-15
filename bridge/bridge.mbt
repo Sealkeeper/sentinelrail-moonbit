@@ -207,6 +207,101 @@ pub fn sha256_digest(input : String) -> String {
 }
 
 ///|
+/// Exports the active engine's `PolicyConfig` as canonical key-sorted JSON.
+#export_name("export_policy_json")
+pub fn export_policy_json() -> String {
+  engine_ref.val.export_policy_json()
+}
+
+///|
+/// Strictly imports a JSON `PolicyConfig` and replaces the active browser
+/// engine instance on success. Returns typed JSON error without mutating
+/// active state when validation fails.
+#export_name("import_policy_json")
+pub fn import_policy_json(
+  policy_json : String,
+  timestamp_str : String,
+) -> String {
+  let now = match parse_int64_strict(timestamp_str) {
+    Some(v) => v
+    None => 1765690000L
+  }
+  match @sr.import_policy_json(policy_json) {
+    Ok(cfg) => {
+      let digest = @sr.policy_config_digest(cfg)
+      engine_ref.val = @sr.SentinelRail::new(cfg)
+      "{\"ok\":true,\"policy_digest\":" +
+      @sr.json_escape(digest) +
+      ",\"snapshot\":" +
+      engine_ref.val.snapshot_json(now) +
+      "}"
+    }
+    Err(err) => @sr.policy_import_error_to_json(err)
+  }
+}
+
+///|
+/// Loads a built-in curated multi-asset policy preset by name (e.g.
+/// `treasury_strict`, `dev_sandbox`, `high_freq_api_agent`, `cloud-ops`,
+/// `api-billing`, `treasury`) into the browser engine.
+#export_name("load_preset")
+pub fn load_preset(preset_name : String, timestamp_str : String) -> String {
+  let now = match parse_int64_strict(timestamp_str) {
+    Some(v) => v
+    None => 1765690000L
+  }
+  match @sr.preset_from_name(preset_name) {
+    Some(preset) => {
+      let cfg = @sr.policy_for_preset(preset)
+      let digest = @sr.policy_config_digest(cfg)
+      engine_ref.val = @sr.SentinelRail::new(cfg)
+      "{\"ok\":true,\"preset\":" +
+      @sr.json_escape(preset.name()) +
+      ",\"policy_digest\":" +
+      @sr.json_escape(digest) +
+      ",\"policy\":" +
+      @sr.export_policy_json(cfg) +
+      ",\"snapshot\":" +
+      engine_ref.val.snapshot_json(now) +
+      "}"
+    }
+    None =>
+      "{\"ok\":false,\"error\":" +
+      @sr.json_escape("Unknown preset: " + preset_name) +
+      "}"
+  }
+}
+
+///|
+/// Lists all curated built-in presets with their canonical SHA-256 digests.
+#export_name("list_presets")
+pub fn list_presets() -> String {
+  let presets = @sr.all_presets()
+  let buf = StringBuilder()
+  buf.write_char('[')
+  for i = 0; i < presets.length(); i = i + 1 {
+    if i > 0 {
+      buf.write_char(',')
+    }
+    let p = presets[i]
+    let cfg = @sr.policy_for_preset(p)
+    buf.write_string(
+      "{\"name\":" +
+      @sr.json_escape(p.name()) +
+      ",\"assets\":" +
+      cfg.assets.length().to_string() +
+      ",\"tools\":" +
+      cfg.tools.length().to_string() +
+      ",\"policy_digest\":" +
+      @sr.json_escape(@sr.policy_config_digest(cfg)) +
+      "}",
+    )
+  }
+  buf.write_char(']')
+  buf.to_string()
+}
+
+///|
 /// Strict base-10 Int64 parser (supports optional leading '-'), rejecting
 /// floating-point strings or overflow cleanly.
 fn parse_int64_strict(s : String) -> Int64? {

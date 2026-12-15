@@ -10,7 +10,15 @@ pub fn execute_proposal(String, String) -> String
 
 pub fn expire_stale(String) -> String
 
+pub fn export_policy_json() -> String
+
 pub fn get_snapshot(String) -> String
+
+pub fn import_policy_json(String, String) -> String
+
+pub fn list_presets() -> String
+
+pub fn load_preset(String, String) -> String
 
 pub fn reject_proposal(String, String, String, String) -> String
 
