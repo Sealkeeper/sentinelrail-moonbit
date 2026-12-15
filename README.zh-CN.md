@@ -1,7 +1,8 @@
 # SentinelRail MoonBit 简体中文快速上手
 
 [![3-OS CI (Ubuntu/macOS/Windows)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml/badge.svg)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml)
-[![Tests](https://img.shields.io/badge/Tests-38%20Suites%20%7C%20200%20Assertions-10b981)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml)
+[![Tests](https://img.shields.io/badge/Tests-52%20Suites%20%7C%20274%20Assertions-10b981)](https://github.com/Sealkeeper/sentinelrail-moonbit/actions/workflows/stable_check.yml)
+[![Benchmarks](https://img.shields.io/badge/moon%20bench-5%20Suites%20%7C%2056k%20tx%2Fs-0ea5e9)](./bench_test.mbt)
 [![License](https://img.shields.io/badge/License-Apache--2.0-10b981)](./LICENSE)
 
 > [English / Bilingual README](./README.md) · [架构、API 参考与威胁模型 (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md) · [在线交互演练台](https://sealkeeper.github.io/sentinelrail-moonbit/) · [720p 中文配音演示](https://sealkeeper.github.io/sentinelrail-moonbit/demo.html)
@@ -19,29 +20,36 @@
 moon check --deny-warn
 moon fmt
 
-# 2. 多目标单元测试（38 个测试块 / 200 个断言）
+# 2. 多目标单元测试（52 个测试块 / 274 个断言）
 moon test --target wasm
 moon test --target wasm-gc
 moon test --target js --release
 
-# 3. 运行内置端到端 CLI 演示（含预设策略、冷却防线与审计完整性报告）
+# 3. 运行原生性能基准测试（moon bench）
+moon bench --target wasm-gc --release
+
+# 4. 运行内置端到端 CLI 演示（含 6 套预设、JSON 往返与审计完整性报告）
 moon run cmd/main
 
-# 4. 编译浏览器原生 JS ESM 产物
+# 5. 编译浏览器原生 JS ESM 产物 & 校验 mooncakes.io 打包
 moon build --target js --release
+moon package --list
 ```
 
 ---
 
-## 2. 三大内置生产预设策略（Presets）
+## 2. 六大内置生产预设策略（Presets）
 
-通过 [`presets.mbt`](./presets.mbt) 可直接加载三套开箱即用的多资产护栏策略，或用 `preset_from_name("...")` 按名称查找：
+通过 [`presets.mbt`](./presets.mbt) 可直接加载六套开箱即用的多资产护栏策略，或用 `preset_from_name("...")` 按名称查找：
 
 | 预设枚举 | 标识名称 | 托管资产（整数最小单位） | 核心规则亮点 |
 | --- | --- | --- | --- |
 | `CloudOps` | `cloud-ops` | `USD`（分）、`COMPUTE_UNITS` | 集群扩容自动放行；GPU 扩容 1-of-1 审批；密钥轮换 2-of-2 审批；严格禁止 `destroy_production_db` 与 `shell_exec` |
 | `ApiBilling` | `api-billing` | `USD`、`CNY`、`TOKENS` | LLM 额度充值防高频刷单与拆单绕过；拦截未认证代理商；变更账单卡需 2-of-2 审批；禁止 `export_api_keys` |
 | `Treasury` | `treasury` | `USD`、`USDC`（6 位微单位）、`EUR` | 全局收款白名单；电汇结算 2-of-2 审批；冷库调拨 3-of-3 审批；900s 短 TTL 降低窗口暴露 |
+| `TreasuryStrict` | `treasury_strict` | `USD`、`USDC`、`EUR`、`BTC_SATS`（8 位聪） | 机构级全审批：发票 1-of-1、电汇 2-of-2、冷库 3-of-3；600s 短 TTL；75% 严反拆单；禁用 `override_signing_quorum` |
+| `DevSandbox` | `dev_sandbox` | `TEST_USD`、`SANDBOX_TOKENS`、`COMPUTE_UNITS` | 本地/预发沙箱低限额高速调试；强制隔离生产银行与生产集群 |
+| `HighFreqApiAgent` | `high_freq_api_agent` | `USD`、`TOKENS`、`API_CALLS` | 高频推理与微支付 Agent（60 tx/min 突发窗口 + \$50 单笔硬顶 + 密钥轮换 2-of-2） |
 
 ---
 

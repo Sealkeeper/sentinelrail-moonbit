@@ -48,8 +48,21 @@ jobs:
       - name: run CLI showcase
         run: moon run cmd/main
 
+      - name: moon bench (wasm-gc release on Linux)
+        if: runner.os == 'Linux'
+        run: moon bench --target wasm-gc --release
+
+      - name: moon bench (native release on Linux)
+        if: runner.os == 'Linux'
+        run: moon bench --target native --release
+
+      - name: moon package metadata check (mooncakes.io readiness)
+        if: runner.os == 'Linux'
+        run: moon package --list
+
       - name: build and smoke-test JS ESM bridge
         if: runner.os == 'Linux'
         run: |
           moon build --target js --release
-          node --input-type=module -e "import * as sr from './_build/js/release/build/bridge/bridge.js'; const s=JSON.parse(sr.reset_demo()); if(!s.audit_verify.valid) process.exit(1); if(sr.sha256_digest('abc')!=='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad') process.exit(1); console.log('ESM bridge OK');"
+          node --input-type=module -e "import * as sr from './_build/js/release/build/bridge/bridge.js'; const s=JSON.parse(sr.reset_demo()); if(!s.audit_verify.valid) process.exit(1); if(sr.sha256_digest('abc')!=='ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad') process.exit(1); const p=JSON.parse(sr.load_preset('treasury_strict','1765700000')); if(!p.ok || p.preset!=='treasury_strict') process.exit(1); const raw=sr.export_policy_json(); const imp=JSON.parse(sr.import_policy_json(raw,'1765700000')); if(!imp.ok || imp.policy_digest!==p.policy_digest) process.exit(1); const bad=JSON.parse(sr.import_policy_json('{bad','1765700000')); if(bad.ok || bad.error_code!=='SYNTAX_ERROR') process.exit(1); console.log('ESM bridge M2 OK, presets:', JSON.parse(sr.list_presets()).length);"
+          node --input-type=module -e "import * as sr from './docs/sentinelrail_engine.js'; const p=JSON.parse(sr.load_preset('high_freq_api_agent','1765700000')); if(!p.ok || JSON.parse(sr.list_presets()).length!==6) process.exit(1); console.log('Pages bundle OK');"
