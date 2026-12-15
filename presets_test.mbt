@@ -4,14 +4,41 @@
 
 ///|
 test "preset lookup and metadata resolution" {
-  assert_eq(@sentinelrail.all_presets().length(), 3)
+  assert_eq(@sentinelrail.all_presets().length(), 6)
   assert_eq(@sentinelrail.PolicyPreset::CloudOps.name(), "cloud-ops")
   assert_eq(@sentinelrail.PolicyPreset::ApiBilling.name(), "api-billing")
   assert_eq(@sentinelrail.PolicyPreset::Treasury.name(), "treasury")
+  assert_eq(
+    @sentinelrail.PolicyPreset::TreasuryStrict.name(),
+    "treasury_strict",
+  )
+  assert_eq(@sentinelrail.PolicyPreset::DevSandbox.name(), "dev_sandbox")
+  assert_eq(
+    @sentinelrail.PolicyPreset::HighFreqApiAgent.name(),
+    "high_freq_api_agent",
+  )
 
   assert_eq(@sentinelrail.preset_from_name("cloud-ops"), Some(CloudOps))
   assert_eq(@sentinelrail.preset_from_name("API_BILLING"), Some(ApiBilling))
   assert_eq(@sentinelrail.preset_from_name("Treasury"), Some(Treasury))
+  assert_eq(
+    @sentinelrail.preset_from_name("treasury_strict"),
+    Some(TreasuryStrict),
+  )
+  assert_eq(
+    @sentinelrail.preset_from_name("treasury-strict"),
+    Some(TreasuryStrict),
+  )
+  assert_eq(@sentinelrail.preset_from_name("dev_sandbox"), Some(DevSandbox))
+  assert_eq(@sentinelrail.preset_from_name("DEV-SANDBOX"), Some(DevSandbox))
+  assert_eq(
+    @sentinelrail.preset_from_name("high_freq_api_agent"),
+    Some(HighFreqApiAgent),
+  )
+  assert_eq(
+    @sentinelrail.preset_from_name("high-freq-api-agent"),
+    Some(HighFreqApiAgent),
+  )
   assert_eq(@sentinelrail.preset_from_name("unknown-preset"), None)
 }
 
@@ -175,4 +202,144 @@ test "treasury preset enforces 6-decimal USDC, global allowlist, and 3-of-3 cold
   assert_eq(sr.approve(pid, "risk-carol", t0 + 30L), Approved)
   assert_eq(sr.execute(pid, t0 + 35L), pid)
   assert_eq(sr.verify_audit_chain(), Valid(7))
+}
+
+///|
+test "treasury_strict preset enforces BTC_SATS 8-decimal precision, mandatory approvals, and forbidden quorum override" {
+  let sr = @sentinelrail.SentinelRail::new(
+    @sentinelrail.policy_for_preset(TreasuryStrict),
+  )
+  let t0 = 1765703000L
+
+  // Even small invoice payment requires 1 approval under treasury_strict
+  let d_inv = sr.evaluate({
+    idempotency_key: "ts-1",
+    agent_id: "treasury-strict-bot",
+    tool_name: "pay_invoice",
+    asset: "BTC_SATS",
+    amount: 500000L, // 0.00500000 BTC
+    recipient: "custody-clearing",
+    timestamp: t0,
+    memo: "Custody settlement",
+  })
+  assert_true(d_inv is RequireApproval(_, 1))
+
+  // Mixer pool is globally blocked
+  let d_mix = sr.evaluate({
+    idempotency_key: "ts-2",
+    agent_id: "treasury-strict-bot",
+    tool_name: "wire_settlement",
+    asset: "USDC",
+    amount: 1000000L,
+    recipient: "mixer-pool",
+    timestamp: t0 + 5L,
+    memo: "Obfuscated transfer",
+  })
+  assert_eq(d_mix, Deny(RecipientBlocked("mixer-pool")))
+
+  // Quorum override is strictly forbidden
+  let d_ov = sr.evaluate({
+    idempotency_key: "ts-3",
+    agent_id: "treasury-strict-bot",
+    tool_name: "override_signing_quorum",
+    asset: "USD",
+    amount: 100L,
+    recipient: "custody-clearing",
+    timestamp: t0 + 10L,
+    memo: "Emergency shortcut",
+  })
+  assert_eq(d_ov, Deny(ForbiddenTool("override_signing_quorum")))
+}
+
+///|
+test "dev_sandbox preset allows staging test assets and blocks prod gateways" {
+  let sr = @sentinelrail.SentinelRail::new(
+    @sentinelrail.policy_for_preset(DevSandbox),
+  )
+  let t0 = 1765704000L
+
+  let d_ok = sr.evaluate({
+    idempotency_key: "dev-1",
+    agent_id: "dev-agent",
+    tool_name: "sandbox_pay",
+    asset: "TEST_USD",
+    amount: 1500L,
+    recipient: "staging-mock-bank",
+    timestamp: t0,
+    memo: "Integration test payout",
+  })
+  assert_true(d_ok is Allow(_))
+
+  let d_prod = sr.evaluate({
+    idempotency_key: "dev-2",
+    agent_id: "dev-agent",
+    tool_name: "sandbox_pay",
+    asset: "TEST_USD",
+    amount: 500L,
+    recipient: "prod-bank-gateway",
+    timestamp: t0 + 5L,
+    memo: "Accidental prod call",
+  })
+  assert_eq(d_prod, Deny(RecipientBlocked("prod-bank-gateway")))
+
+  let d_drop = sr.evaluate({
+    idempotency_key: "dev-3",
+    agent_id: "dev-agent",
+    tool_name: "drop_production_db",
+    asset: "COMPUTE_UNITS",
+    amount: 1L,
+    recipient: "dev-k8s-cluster",
+    timestamp: t0 + 10L,
+    memo: "Reset schema",
+  })
+  assert_eq(d_drop, Deny(ForbiddenTool("drop_production_db")))
+}
+
+///|
+test "high_freq_api_agent preset supports burst API_CALLS and enforces micro-tx USD ceiling" {
+  let sr = @sentinelrail.SentinelRail::new(
+    @sentinelrail.policy_for_preset(HighFreqApiAgent),
+  )
+  let t0 = 1765705000L
+
+  // High-frequency inference API calls auto-allow rapidly
+  for i = 0; i < 10; i = i + 1 {
+    let d = sr.evaluate({
+      idempotency_key: "hf-call-" + i.to_string(),
+      agent_id: "hf-agent",
+      tool_name: "call_inference_api",
+      asset: "API_CALLS",
+      amount: 100L,
+      recipient: "moonbit-cloud-api",
+      timestamp: t0 + i.to_int64(),
+      memo: "Batch inference #" + i.to_string(),
+    })
+    assert_true(d is Allow(_))
+  }
+
+  // Micro-payment exceeding $50 single-tx ceiling is denied
+  let d_over = sr.evaluate({
+    idempotency_key: "hf-over",
+    agent_id: "hf-agent",
+    tool_name: "micro_pay_tool",
+    asset: "USD",
+    amount: 6000L, // $60.00 > $50.00 cap
+    recipient: "x402-tool-gateway",
+    timestamp: t0 + 20L,
+    memo: "Oversized tool payment",
+  })
+  assert_eq(d_over, Deny(SingleTxLimitExceeded(6000L, 5000L)))
+
+  // Key rotation requires 2-of-2 approval
+  let d_rot = sr.evaluate({
+    idempotency_key: "hf-rot",
+    agent_id: "hf-agent",
+    tool_name: "rotate_api_billing_key",
+    asset: "USD",
+    amount: 100L,
+    recipient: "kms-prod",
+    timestamp: t0 + 25L,
+    memo: "Rotate billing key",
+  })
+  assert_true(d_rot is RequireApproval(_, 2))
 }

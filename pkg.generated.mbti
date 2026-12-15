@@ -18,9 +18,19 @@ pub fn decision_to_json(Decision) -> String
 
 pub fn default_demo_policy() -> PolicyConfig
 
+pub fn dev_sandbox_policy() -> PolicyConfig
+
 pub let engine_version : String
 
+pub fn export_policy_json(PolicyConfig) -> String
+
 pub let genesis_hash : String
+
+pub fn high_freq_api_agent_policy() -> PolicyConfig
+
+pub fn import_policy_json(String) -> Result[PolicyConfig, PolicyImportError]
+
+pub fn import_policy_snapshot_json(String) -> Result[PolicyConfig, PolicyImportError]
 
 pub let int64_max : Int64
 
@@ -31,6 +41,8 @@ pub fn policy_config_digest(PolicyConfig) -> String
 pub fn policy_config_to_json(PolicyConfig) -> String
 
 pub fn policy_for_preset(PolicyPreset) -> PolicyConfig
+
+pub fn policy_import_error_to_json(PolicyImportError) -> String
 
 pub fn preset_from_name(String) -> PolicyPreset?
 
@@ -45,6 +57,8 @@ pub fn sha256_hex(String) -> String
 pub fn tool_rule_to_json(ToolRule) -> String
 
 pub fn treasury_policy() -> PolicyConfig
+
+pub fn treasury_strict_policy() -> PolicyConfig
 
 pub fn verify_result_to_json(AuditVerifyResult) -> String
 
@@ -206,10 +220,25 @@ pub(all) struct PolicyConfig {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) enum PolicyImportError {
+  SyntaxError(Int32, String)
+  TypeMismatch(String, String)
+  MissingField(String)
+  InvalidEnumValue(String, String)
+  InvalidPolicyValue(String, String)
+  DigestMismatch(String, String)
+}
+pub fn PolicyImportError::code(Self) -> String
+pub fn PolicyImportError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
 pub(all) enum PolicyPreset {
   CloudOps
   ApiBilling
   Treasury
+  TreasuryStrict
+  DevSandbox
+  HighFreqApiAgent
 }
 pub fn PolicyPreset::name(Self) -> String
 
@@ -260,6 +289,8 @@ pub fn SentinelRail::evaluate(Self, ActionRequest) -> Decision
 pub fn SentinelRail::execute(Self, String, Int64) -> String raise StateError
 pub fn SentinelRail::expire_stale(Self, Int64) -> Int32
 pub fn SentinelRail::export_audit_jsonl(Self) -> String
+pub fn SentinelRail::export_policy_json(Self) -> String
+pub fn SentinelRail::from_policy_json(String) -> Result[Self, PolicyImportError]
 pub fn SentinelRail::get_proposal(Self, String) -> Proposal?
 pub fn SentinelRail::ledger(Self) -> BudgetLedger
 pub fn SentinelRail::new(PolicyConfig) -> Self

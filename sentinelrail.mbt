@@ -6,4 +6,4 @@
 /// WASM, WASM-GC, JavaScript (ESM), and Native runtimes.
 
 ///|
-pub let engine_version : String = "0.1.0"
+pub let engine_version : String = "0.2.0"
